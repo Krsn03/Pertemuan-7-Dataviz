@@ -1,0 +1,555 @@
+---
+title: "Pertemuan 7 Datavizz - Kresna Ardy Bayuaji"
+output: html_document
+date: "2025-11-04"
+---
+
+```{r setup, include=FALSE}
+library(forcats) 
+library(ggplot2) 
+library(dplyr)
+library(stringr)
+
+bikes <- read.csv("london-bikes-custom.csv", encoding = "UTF-8")
+
+bikes$season <- forcats::fct_inorder(bikes$season)
+
+theme_set(theme_light(base_size = 14, base_family = "Roboto Condensed"))
+theme_update(
+  panel.grid.minor = element_blank(),
+  legend.position = "top"
+)
+```
+
+# Mendesain Grafik Menggunakan ggplot2
+
+Pada pembahasan ini akan menjelaskan cara memodifikasi grafik seperti menambahkan judul, keterangan, warna, dan lain lain. Pada grafik ini akan menggunakan data "Penyewaan Sepeda Berdasarkan Musim".
+
+## Labels + Theme()
+Membuat grafik titik dengan transparansi titik nya adalah 0.5 dan warna titik sesuai dengan musimnya, lalu menambhakan judul, subjudul, dan nama sumbu x dan y dan sumber nya.
+```{r warning=FALSE}
+gg <- ggplot(
+    bikes,
+    aes(x = temp_feel, y = count,
+        color = season)
+  ) +
+  geom_point(
+    alpha = .5 #tingkat Transparansi titik nya
+  ) +
+  labs(
+    x = "Suhu yang Dirasakan (F)",
+    y = "Jumlah Penyewaan Sepeda",
+    title = "Tren Penyewaan Sepeda TfL",
+    subtitle = "Jumlah penyewaan sepeda berdasarkan suhu yang dirasakan di London",
+    caption = "Data: Transport for London (TfL)",
+    color = "Musim:"
+  )
+
+gg
+```
+
+Menyempurnakan posisi judul menjadi rata kiri dan di huruf tebal dan subjudul.
+
+```{r warning=FALSE}
+gg + theme(
+  plot.title = element_text(face = "bold"),
+  plot.title.position = "plot"
+)
+```
+
+Memberi warna pada angka di sumbu X dan Y
+
+```{r warning=FALSE}
+gg + theme(
+  plot.title = element_text(face = "bold"),
+  plot.title.position = "plot",
+  axis.text = element_text(
+    color = "#28a87d"
+  )
+)
+```
+
+## Labels + Scale()
+Menentukan skala pada grafik, pada sumbu Y angka dimulai dari angka 0 lalu bertambah 15000 selanjutnya.
+
+```{r warning=FALSE}
+ggp <- gg + labs(title = NULL, 
+              subtitle = NULL)
+
+ggp +
+  scale_y_continuous(
+    breaks = 0:4*15000
+  )
+```
+
+Menambahkan koma pada angka ribuan di Sumbu Y
+
+```{r warning=FALSE}
+gg +
+  scale_y_continuous(
+    breaks = 0:4*15000,
+    labels = scales::comma_format()
+  )
+```
+
+Menambahkan Keterangan tambahan "bikes" pada sumbu Y
+
+```{r warning=FALSE}
+gg +
+  scale_y_continuous(
+    breaks = 0:4*15000,
+    labels = scales::comma_format(
+      suffix = " bikes"
+    ),
+    name = NULL
+  )
+```
+
+Menyempurnakan posisi keterangan pada sumbu Y agar berada di tengah bawah angka
+
+```{r warning=FALSE}
+gg +
+  scale_y_continuous(
+    breaks = 0:4*15000,
+    labels = scales::comma_format(
+      suffix = "\nbikes shared"
+    ),
+    name = NULL
+  ) +
+  theme(
+    axis.text.y = element_text(
+      hjust = .5
+    )
+  )
+```
+
+Menyingkat angka pada sumbu Y dan menambahkan keterangan sumbu Y
+
+```{r warning=FALSE}
+gg +
+  scale_y_continuous(
+    breaks = 0:4*15000,
+    labels = scales::comma_format(
+      scale = .001
+    ),
+    name = "Jumlah Penyewaan Sepeda dalam ribuan"
+  )
+```
+
+```{r warning=FALSE}
+gg +
+  scale_y_continuous(
+    breaks = 0:4*15000,
+    labels = function(y) y / 1000,
+    name = "Jumlah Penyewaan Sepeda dalam ribuan",
+  )
+```
+
+Menambahkan keterangan suhu detail pada sumbu X
+
+```{r warning=FALSE}
+gg +
+  scale_x_continuous(
+    labels = function(y) paste0(y, "°F"),
+    name = "Suhu yang Dirasakan"
+  )
+```
+
+## Labels + element_markdown
+Pada bagian ini kita akan mendesain Judul dengan menggunakan markdown. Sebelum itu jangan lupa unduh `packages("ggtext")`
+
+Nah pada grafik ini akan menebalkan judul
+
+```{r warning=FALSE}
+gg +
+  ggtitle("**Tren Penyewaan Sepeda Menurut Musim**") +
+  theme(
+    plot.title = ggtext::element_markdown()
+  )
+```
+
+Menambahkan beberapa detail pada judul dan menambahkan warna pada teks tertentu
+
+```{r warning=FALSE}
+gg +
+  ggtitle("<b style='font-family:tabular;font-size:25pt'>TfL</b> Tren Penyewaan Sepeda Menurut <i style='color:#28a87d;'>Musim</i>") +
+  theme(
+    plot.title = ggtext::element_markdown()
+  )
+```
+
+## Labels + facet_*()
+Pada kali ini akan membuat 2 grafik dengan 2 data berbeda, yang 1 data penyewaan di malam hari dan yang 1 penyewaan di siang hari
+
+```{r warning=FALSE}
+gg +
+  facet_wrap(
+    ~ day_night,
+    labeller = label_both
+  )
+```
+
+Menampilkan 4 perbedaan data penyewaan pada saat hari kerja dan hari libur dengan waktu siang dan malam
+
+```{r warning=FALSE}
+gg+
+  facet_wrap(
+    ~ is_workday + day_night,
+    labeller = label_both
+  )
+```
+
+Menampilkan keterangan dengan lebih jelas lagi
+
+```{r warning=FALSE}
+codes <- c(
+  `TRUE` = "Workday",
+  `FALSE` = "Weekend or Holiday"
+)
+
+gg +
+  facet_wrap(
+    ~ is_workday + day_night,
+    labeller = labeller(
+      day_night = stringr::str_to_title,
+      is_workday = codes
+    )
+  )
+```
+
+```{r warning=FALSE}
+gg +
+  facet_grid(
+    day_night ~ is_workday,
+    scales = "free",
+    space = "free",
+    labeller = labeller(
+      day_night = stringr::str_to_title,
+      is_workday = codes
+    )
+  )
+```
+
+## Handling Long Labels
+Mengubah agar judul tidak terpotong atau keluar dari grafik
+
+```{r warning=FALSE}
+gg +
+  ggtitle("TfL bike sharing trends in 2015 and 2016 by season for day and night periods") +
+  theme(
+    plot.title =
+      ggtext::element_textbox_simple(size = 20),
+    plot.title.position = "plot"
+  )
+```
+
+Mengecilkan ukuran judul dan menambahkan warna dibelakang teks
+
+```{r warning=FALSE}
+gg +
+  ggtitle("TfL bike sharing trends in 2015 and 2016 by season for day and night periods") +
+  theme(
+    plot.title = ggtext::element_textbox_simple(
+      margin = margin(t = 12, b = 12),
+      fill = "grey90",
+      lineheight = .9
+    ),
+    plot.title.position = "plot"
+  )
+```
+
+Menyempurnakan posisi, ketebalan dan ukuran warna dibelakang teks judul
+
+```{r warning=FALSE}
+gg +
+  ggtitle("TfL bike sharing trends in 2015 and 2016 by season for day and night periods") +
+  theme(
+    plot.title = ggtext::element_textbox_simple(
+      margin = margin(t = 12, b = 12),
+      padding = margin(rep(12, 4)),
+      fill = "grey90",
+      box.color = "grey40",
+      r = unit(9, "pt"),
+      halign = .5,
+      face = "bold",
+      lineheight = .9
+    ),
+    plot.title.position = "plot"
+  )
+```
+
+## Annotations with annotate()
+Menambahkan sebuah teks didalam grafik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "text",
+    x = 90,
+    y = 27.5,
+    label = "Some\nadditional\ntext"
+  )
+```
+
+Menambahkan beberapa gaya pada Teks didalam grafik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "text",
+    x = 90,
+    y = 27.5,
+    label = "Some\nadditional\ntext",
+    size = 6,
+    color = "firebrick",
+    fontface = "bold",
+    lineheight = .9
+  )
+```
+
+Menambahkan teks kedua di dalam grafik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "text",
+    x = c(90, 50),
+    y = c(27.5, 3.5),
+    label = c("Text A", "Text B"),
+    color = c("black", "firebrick"),
+    size = c(5, 10),
+    fontface = c("plain", "bold")
+  )
+```
+
+Menambahkan Kotak warna didalam grafik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "rect",
+    xmin = -Inf,
+    xmax = 60,
+    ymin = 20,
+    ymax = Inf,
+    fill = "#663399"
+  )
+```
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  annotate(
+    geom = "rect",
+    xmin = -Inf,
+    xmax = 60,
+    ymin = 20,
+    ymax = Inf,
+    fill = "#663399"
+  ) +
+  geom_point(size = 2, color = "grey")
+```
+
+Menabahkan keterangan pada salah satu titik data didalam grafik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "text",
+    x = 90,
+    y = 27.5,
+    label = "Some\nadditional\ntext",
+    size = 6,
+    lineheight = .9
+  ) +
+  annotate(
+    geom = "segment", #jika ingin garis nya melengkung maka pakai "curve"
+    x = 90, xend = 82,
+    y = 25, yend = 18.5,
+    arrow = arrow() #menambahkan tanda panah diujung
+  )
+```
+
+Menambah beberapa variasi pada petunjuk data titik
+
+```{r warning=FALSE}
+ggplot(bikes, aes(humidity, temp)) +
+  geom_point(size = 2, color = "grey") +
+  annotate(
+    geom = "text",
+    x = 90,
+    y = 27.5,
+    label = "Some\nadditional\ntext",
+    size = 6,
+    lineheight = .9
+  ) +
+  annotate(
+    geom = "curve",
+    x = 94, xend = 82,
+    y = 26, yend = 18.5,
+    curvature = -.8,
+    angle = 140, #arah lengkungan garis nya
+    arrow = arrow(
+      length = unit(10, "pt"),
+      type = "closed" # tipe bentuk anak panah nya
+    )
+  )
+```
+
+## Annotations with geom_*()
+Menambahkan titik data yang paling menonjol atau menandakan titik data dan memberikan keterangan nya
+
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp >= 27), # menentukan data yang mana yang akan menonjol
+    aes(x = humidity, y = temp)
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point(size = 2.5) + # untuk ukuran titik data yang menonjol
+  geom_label( # jika ingin teks saja maka pakai "geom_text"
+    aes(label = season), # untuk menambah keterangan titik data
+    nudge_x = .3,
+    hjust = 0
+  )
+```
+
+Penyempurnaan Teks agar tidak bertindihan, sebelumnya, unduh `packages("ggrepel")` terlebih dahulu
+
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp >= 27),
+    aes(x = humidity, y = temp)
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point(size = 2.5) +
+  ggrepel::geom_text_repel( #unduh packages("ggrepel")
+    aes(label = season)
+  )
+
+```
+
+Menambahkan Warna tertentu dan garis pada keterangan teks
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp >= 27),
+    aes(x = humidity, y = temp,
+        color = season == "summer")
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point(size = 2.5) +
+  ggrepel::geom_text_repel(
+    aes(label = str_to_title(season)),
+    # penambahan garis keterangan ke titik data
+    box.padding = .4,
+    min.segment.length = 0
+  ) +
+  scale_color_manual(
+    values = c("firebrick", "black"), # menambah warna yang berbeda
+    guide = "none"
+  )
+```
+
+Meletakkan keterangan di pojok kiri dan memberi garis untuk menentukan seusai titik data
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp >= 27),
+    aes(x = humidity, y = temp,
+        color = season == "summer")
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point(size = 2.5) +
+  ggrepel::geom_text_repel(
+    aes(label = str_to_title(season)),
+    xlim = c(NA, 35),
+    segment.curvature = .01,
+    arrow = arrow(length = unit(.02, "npc"), type = "closed") # jika tidak ingin menggunakan panah maka  "arrow =..." diganti "segment.inflect = TRUE"
+  ) +
+  scale_color_manual(
+    values = c("firebrick", "black"),
+    guide = "none"
+  ) +
+  xlim(25, NA)
+```
+
+Menambahkan keterangan warna pada titik data tertentu di grafik
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp > 20 & season != "summer"),
+    aes(x = humidity, y = temp,
+        color = season)
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point() +
+  scale_color_brewer(
+    palette = "Dark2",
+    guide = "none"
+  )
+```
+
+Menambahkan kotak keterangan sesuai dengan sebaran titik data tertentu didalam grafik
+```{r warning=FALSE}
+ggplot(
+    filter(bikes, temp > 20 & season != "summer"),
+    aes(x = humidity, y = temp,
+        color = season)
+  ) +
+  geom_point(
+    data = bikes,
+    color = "grey65", alpha = .3
+  ) +
+  geom_point() +
+  ggforce::geom_mark_rect( # Untuk menambahkan kotak keterangan sebarannya
+    aes(label = str_to_title(season)),
+    expand = unit(5, "pt"),
+    radius = unit(0, "pt"),
+    con.cap = unit(0, "pt"),
+    label.buffer = unit(15, "pt"),
+    con.type = "straight",
+    label.fill = "transparent"
+  ) +
+  scale_color_brewer(
+    palette = "Dark2",
+    guide = "none"
+  ) +
+  ylim(NA, 35)
+```
+
+Membuat Daerah sebaran data tertentu didalam grafik
+```{r warning=FALSE}
+ggplot(
+    bikes,
+    aes(x = humidity, y = temp,
+        color = season == "summer")
+  ) +
+  geom_point(alpha = .4) +
+  ggforce::geom_mark_hull(
+    aes(label = str_to_title(season),
+        filter = season == "summer",
+        description = "June to August"),
+    expand = unit(10, "pt")
+  ) +
+  scale_color_manual(
+    values = c("grey65", "firebrick"),
+    guide = "none"
+  )
+```
+
